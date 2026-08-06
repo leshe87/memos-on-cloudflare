@@ -40,6 +40,29 @@ interface TelegramApiResponse<T> {
   result?: T;
 }
 
+// Telegram may save an uploaded file as a sticker/photo/video/audio instead of a
+// document (e.g. WebP files become stickers), so accept any of those fields.
+function extractUploadedFileId(result: Record<string, unknown> | undefined): { fileId: string; size?: number } | null {
+  if (!result) {
+    return null;
+  }
+  const candidates = ["document", "sticker", "video", "audio", "animation"] as const;
+  for (const field of candidates) {
+    const media = result[field] as { file_id?: string; file_size?: number } | undefined;
+    if (media?.file_id) {
+      return { fileId: media.file_id, size: media.file_size };
+    }
+  }
+  const photo = result.photo as Array<{ file_id?: string; file_size?: number }> | undefined;
+  if (Array.isArray(photo) && photo.length > 0) {
+    const largest = photo.reduce((a, b) => ((a.file_size ?? 0) > (b.file_size ?? 0) ? a : b));
+    if (largest.file_id) {
+      return { fileId: largest.file_id, size: largest.file_size };
+    }
+  }
+  return null;
+}
+
 async function sendDocumentToTelegram(domain: string, token: string, chatId: string, blob: Blob, fileName: string, caption?: string) {
   const formData = new FormData();
   formData.append("chat_id", chatId);
@@ -57,15 +80,15 @@ async function sendDocumentToTelegram(domain: string, token: string, chatId: str
     throw new Error(`Telegram API error: ${response.status} ${response.statusText}`);
   }
 
-  const data = await response.json() as TelegramApiResponse<{ document?: { file_id?: string; file_size?: number } }>;
+  const data = await response.json() as TelegramApiResponse<Record<string, unknown>>;
   if (!data.ok) {
-    throw new Error(`Telegram API error: ${data.description || "unknown"}`);
+    throw new Error(`Telegram API error: ${data.description || "unknown"} (status ${response.status})`);
   }
-  const document = data.result?.document;
-  if (!document?.file_id) {
-    throw new Error("Telegram API error: no file_id in response");
+  const uploaded = extractUploadedFileId(data.result);
+  if (!uploaded) {
+    throw new Error(`Telegram API error: no file_id in response: ${JSON.stringify(data).slice(0, 500)}`);
   }
-  return document as { file_id: string; file_size?: number };
+  return { file_id: uploaded.fileId, file_size: uploaded.size };
 }
 
 async function uploadChunkWithRetry(env: Env, blob: Blob, fileName: string, chunkIndex: number, totalChunks: number, maxRetries = 2) {

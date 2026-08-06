@@ -232,7 +232,7 @@ attachmentRoutes.post("/", authRequired, async (c) => {
       return c.json({ error: "File storage is not configured" }, 500);
     }
     console.error("Telegram upload failed:", (error as Error).message);
-    return c.json({ error: "Failed to store file" }, 500);
+    return c.json({ error: (error as Error).message || "Failed to store file" }, 500);
   }
 
   // Store metadata in D1
