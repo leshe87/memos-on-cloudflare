@@ -1,12 +1,14 @@
 export interface Env {
   ASSETS: Fetcher;
   DB: D1Database;
-  BUCKET: R2Bucket;
   CACHE?: KVNamespace;
   AI: Ai;
   JWT_SECRET: string;
   INSTANCE_NAME: string;
   APP_VERSION: string;
+  TG_BOT_TOKEN?: string;
+  TG_CHAT_ID?: string;
+  TG_PROXY_URL?: string;
 }
 
 export interface UserPayload {

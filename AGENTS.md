@@ -46,7 +46,9 @@ wrangler secret put JWT_SECRET   # production only
 - **Frontend is REST, not gRPC** — `web/src/connect.ts` wraps `fetch` calls with a protobuf-like interface. Shims under `web/src/shims/` stub out `@bufbuild/protobuf` and `@connectrpc/connect`.
 - **`wrangler.toml`** must list `run_worker_first = ["/api/*", "/file/*", "/u/*", "/explore/rss.xml"]` in `[assets]`, otherwise Cloudflare's static asset layer catches API paths before the Worker.
 - **Auth**: JWT HS256 (15m access, 30d refresh via jose), plus PATs (`memos_pat_*`). Auth middleware in `worker/src/middleware/auth.ts` accepts `Authorization: Bearer`, `X-API-Key`, `Memos-Access-Token`, or `Token` headers.
-- **R2** bound as `BUCKET` for file attachments, **KV** as `CACHE` (optional, for memo caching).
+- **Attachments are stored in a Telegram bot** (`worker/src/storage/telegram.ts`) — secrets `TG_BOT_TOKEN` + `TG_CHAT_ID` (optional `TG_PROXY_URL`). Files ≤16MB go via `sendDocument`; larger files are chunked into 16MB parts (max 50 parts). Serving proxies `getFile` from Telegram with Range support; chunked files are reassembled as a stream. R2 is no longer used.
+- **Images are compressed to WebP client-side** (`web/src/helpers/image-compress.ts`, used in `uploadService.ts`): JPEG/PNG/BMP/WebP are re-encoded via canvas (quality 0.8, max 2560px long edge) before upload; the original is kept if the WebP is not smaller. Motion-photo pairs are skipped. (Server-side re-encoding is not viable on the Workers free plan's 10ms CPU limit.)
+- **KV** as `CACHE` (optional, for memo caching).
 - **Webhook URLs** are validated against private IP blocks (RFC 1918, loopback, link-local) and rejected if insecure.
 
 ## CI / Deploy

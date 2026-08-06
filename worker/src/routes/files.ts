@@ -4,6 +4,7 @@ import type { Env, UserPayload } from "../types";
 import { authOptional } from "../middleware/auth";
 import { verifyRefreshToken } from "../auth/jwt";
 import * as shareDB from "../db/share";
+import { fetchTelegramChunkWithRetry, fetchTelegramFile, parseTelegramReference, type TelegramChunk } from "../storage/telegram";
 
 type FileApp = { Bindings: Env; Variables: { user: UserPayload } };
 
@@ -91,6 +92,102 @@ async function hasValidShareTokenForAttachment(db: D1Database, token: string | u
   return !share.expires_ts || share.expires_ts >= Math.floor(Date.now() / 1000);
 }
 
+const UPSTREAM_FILE_HEADERS = [
+  "Range",
+  "If-Range",
+  "If-Match",
+  "If-None-Match",
+  "If-Modified-Since",
+  "If-Unmodified-Since",
+];
+
+function buildUpstreamHeaders(c: { req: { header: (name: string) => string | undefined } }): Headers | undefined {
+  const headers = new Headers();
+  for (const name of UPSTREAM_FILE_HEADERS) {
+    const value = c.req.header(name);
+    if (value) {
+      headers.set(name, value);
+    }
+  }
+  return headers;
+}
+
+function serveChunkedFile(
+  env: Env,
+  c: { req: { header: (name: string) => string | undefined } },
+  chunks: TelegramChunk[],
+  contentType: string,
+  cacheControl: string,
+) {
+  const totalSize = chunks.reduce((total, chunk) => total + (chunk.size || 0), 0);
+  const etag = `"tg-chunked-${chunks.length}-${totalSize}"`;
+  const range = parseRangeHeader(c.req.header("Range"), totalSize);
+  const ifRange = c.req.header("If-Range");
+
+  if (c.req.header("If-None-Match") === etag) {
+    return new Response(null, { status: 304, headers: { ETag: etag, "Cache-Control": cacheControl } });
+  }
+
+  const headers: Record<string, string> = {
+    "Content-Type": contentType,
+    "Cache-Control": cacheControl,
+    "Accept-Ranges": "bytes",
+    "ETag": etag,
+  };
+
+  // If-Range mismatch: ignore Range and serve the full file
+  const effectiveRange = ifRange && ifRange !== etag ? undefined : range;
+
+  if (c.req.header("Range") && !effectiveRange) {
+    if (range) {
+      return new Response(null, { status: 200, headers: { ...headers, "Content-Length": String(totalSize) } });
+    }
+    return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${totalSize}` } });
+  }
+
+  if (effectiveRange) {
+    headers["Content-Range"] = `bytes ${effectiveRange.start}-${effectiveRange.end}/${totalSize}`;
+    headers["Content-Length"] = String(effectiveRange.length);
+  } else {
+    headers["Content-Length"] = String(totalSize);
+  }
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controller) {
+      try {
+        let currentPosition = 0;
+        for (const chunk of chunks) {
+          const chunkSize = chunk.size || 0;
+          if (currentPosition + chunkSize <= (effectiveRange?.start ?? 0)) {
+            currentPosition += chunkSize;
+            continue;
+          }
+          if (currentPosition > (effectiveRange?.end ?? totalSize - 1)) {
+            break;
+          }
+          const chunkData = await fetchTelegramChunkWithRetry(env, chunk);
+          if (!chunkData) {
+            throw new Error(`Failed to fetch chunk ${chunk.index}`);
+          }
+          const chunkStart = Math.max(0, (effectiveRange?.start ?? 0) - currentPosition);
+          const chunkEnd = Math.min(chunkSize, (effectiveRange?.end ?? totalSize - 1) - currentPosition + 1);
+          if (chunkStart > 0 || chunkEnd < chunkSize) {
+            controller.enqueue(chunkData.slice(chunkStart, chunkEnd));
+          } else {
+            controller.enqueue(chunkData);
+          }
+          currentPosition += chunkSize;
+        }
+        controller.close();
+      } catch (error) {
+        controller.error(error);
+      }
+    },
+  });
+
+  return new Response(stream, { status: effectiveRange ? 206 : 200, headers });
+}
+
 // Serve attachment file
 fileRoutes.get("/attachments/:uid/:filename", authOptional, async (c) => {
   const uid = c.req.param("uid");
@@ -139,11 +236,8 @@ fileRoutes.get("/attachments/:uid/:filename", authOptional, async (c) => {
     }
   }
 
-  const range = parseRangeHeader(c.req.header("Range"), att.size);
-  const r2Object = range
-    ? await c.env.BUCKET.get(att.reference, { range: { offset: range.start, length: range.length } })
-    : await c.env.BUCKET.get(att.reference);
-  if (!r2Object) {
+  const tgRef = parseTelegramReference(att.reference);
+  if (!tgRef) {
     return c.notFound();
   }
 
@@ -152,23 +246,31 @@ fileRoutes.get("/attachments/:uid/:filename", authOptional, async (c) => {
     contentType = "application/octet-stream";
   }
 
+  if (tgRef.kind === "chunked") {
+    return serveChunkedFile(c.env, c, tgRef.chunks, contentType, cacheControl);
+  }
+
+  const upstream = await fetchTelegramFile(c.env, tgRef.fileId, buildUpstreamHeaders(c), c.req.method === "HEAD" ? "HEAD" : "GET");
+  if (!upstream || !upstream.ok) {
+    return c.notFound();
+  }
+
   const headers: Record<string, string> = {
     "Content-Type": contentType,
     "Cache-Control": cacheControl,
     "Accept-Ranges": "bytes",
   };
 
-  if (range) {
-    headers["Content-Range"] = `bytes ${range.start}-${range.end}/${att.size}`;
-    headers["Content-Length"] = String(range.length);
-    return new Response(r2Object.body, { status: 206, headers });
+  const upstreamContentRange = upstream.headers.get("Content-Range");
+  const upstreamContentLength = upstream.headers.get("Content-Length");
+  if (upstream.status === 206 && upstreamContentRange) {
+    headers["Content-Range"] = upstreamContentRange;
+  }
+  if (upstreamContentLength) {
+    headers["Content-Length"] = upstreamContentLength;
   }
 
-  if (r2Object.size) {
-    headers["Content-Length"] = String(r2Object.size);
-  }
-
-  return new Response(r2Object.body, { status: 200, headers });
+  return new Response(upstream.body, { status: upstream.status === 206 ? 206 : 200, headers });
 });
 
 // Serve user avatar
@@ -191,17 +293,9 @@ fileRoutes.get("/users/:identifier/avatar", async (c) => {
     });
   }
 
-  // If avatar is an R2 reference
+  // Legacy R2 avatar references are no longer supported
   if (user.avatar_url.startsWith("avatars/")) {
-    const r2Object = await c.env.BUCKET.get(user.avatar_url);
-    if (r2Object) {
-      return new Response(r2Object.body, {
-        headers: {
-          "Content-Type": r2Object.httpMetadata?.contentType || "image/png",
-          "Cache-Control": "public, max-age=3600",
-        },
-      });
-    }
+    return new Response(null, { status: 404 });
   }
 
   // Redirect to external URL

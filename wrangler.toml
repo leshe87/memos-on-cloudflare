@@ -15,11 +15,13 @@ APP_VERSION = "1.0.0"
 [[d1_databases]]
 binding = "DB"
 database_name = "cfmemos-db"
-database_id = "1024ba2a-657c-4133-b161-9fadca1cb1d0"
+database_id = "7b7034e2-e95c-4087-8f5c-0182093728a6"
 
-[[r2_buckets]]
-binding = "BUCKET"
-bucket_name = "cfmemos"
+# File attachments are stored in a Telegram bot (like CloudFlare-ImgBed).
+# Set these secrets before deploying:
+#   wrangler secret put TG_BOT_TOKEN   # Telegram bot token
+#   wrangler secret put TG_CHAT_ID     # chat/channel id to receive files
+#   wrangler secret put TG_PROXY_URL   # optional: Telegram API proxy domain
 
 # Optional KV cache. Create a namespace with:
 #   wrangler kv namespace create cfmemos-cache

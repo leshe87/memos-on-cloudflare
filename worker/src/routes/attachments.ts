@@ -4,6 +4,7 @@ import { authOptional, authRequired } from "../middleware/auth";
 import * as settingDB from "../db/setting";
 import { createErrorBody } from "../error";
 import { deleteCachedKeys } from "../cache";
+import { TelegramFileTooLargeError, TelegramNotConfiguredError, uploadAttachmentToTelegram } from "../storage/telegram";
 
 type AttApp = { Bindings: Env; Variables: { user: UserPayload } };
 
@@ -168,12 +169,12 @@ attachmentRoutes.post("/", authRequired, async (c) => {
 
   let filename: string;
   let fileType: string;
-  let fileData: ArrayBuffer;
+  let file: File | null = null;
   let memoId: number | null = null;
 
   if (contentType.includes("multipart/form-data")) {
     const formData = await c.req.formData();
-    const file = (formData.get("file") || formData.get("attachment") || formData.get("content")) as File | null;
+    file = (formData.get("file") || formData.get("attachment") || formData.get("content")) as File | null;
     if (!file) return c.json({ error: "No file provided" }, 400);
     if (file.size > maxUploadSize) {
       return c.json(
@@ -186,7 +187,6 @@ attachmentRoutes.post("/", authRequired, async (c) => {
     }
     filename = file.name;
     fileType = file.type;
-    fileData = await file.arrayBuffer();
     const resolvedMemo = await resolveWritableMemoId(c.env.DB, user, formData.get("memo")?.toString() || null);
     if ("error" in resolvedMemo) return c.json({ error: resolvedMemo.error }, resolvedMemo.status);
     memoId = resolvedMemo.memoId;
@@ -200,7 +200,7 @@ attachmentRoutes.post("/", authRequired, async (c) => {
     memoId = resolvedMemo.memoId;
 
     if (attachment.content) {
-      fileData = decodeBase64Content(attachment.content);
+      const fileData = decodeBase64Content(attachment.content);
       if (fileData.byteLength > maxUploadSize) {
         return c.json(
           createErrorBody(`File too large. Maximum upload size is ${maxUploadSizeMb}MB.`, {
@@ -210,26 +210,38 @@ attachmentRoutes.post("/", authRequired, async (c) => {
           413,
         );
       }
+      file = new File([fileData], filename, { type: fileType });
     } else {
       return c.json({ error: "No content provided" }, 400);
     }
   }
 
   const uid = crypto.randomUUID().replace(/-/g, "").slice(0, 22);
-  const r2Key = `attachments/${uid}/${filename}`;
 
-  // Store in R2
-  await c.env.BUCKET.put(r2Key, fileData, {
-    httpMetadata: { contentType: fileType },
-  });
+  // Store in Telegram
+  let reference: string;
+  try {
+    const result = await uploadAttachmentToTelegram(c.env, file!, filename);
+    reference = result.reference;
+  } catch (error) {
+    if (error instanceof TelegramFileTooLargeError) {
+      return c.json({ error: error.message }, 413);
+    }
+    if (error instanceof TelegramNotConfiguredError) {
+      console.error(error.message);
+      return c.json({ error: "File storage is not configured" }, 500);
+    }
+    console.error("Telegram upload failed:", (error as Error).message);
+    return c.json({ error: "Failed to store file" }, 500);
+  }
 
   // Store metadata in D1
   const createdTs = nowTs();
   const att = await c.env.DB.prepare(
     `INSERT INTO attachment (uid, creator_id, created_ts, updated_ts, filename, type, size, memo_id, storage_type, reference)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'R2', ?) RETURNING *`
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'TG', ?) RETURNING *`
   )
-    .bind(uid, user.id, createdTs, createdTs, filename, fileType, fileData.byteLength, memoId, r2Key)
+    .bind(uid, user.id, createdTs, createdTs, filename, fileType, file.size, memoId, reference)
     .first<AttachmentRow>();
 
   await deleteCachedKeys(c.env.CACHE, ["instance:stats"]);
@@ -329,11 +341,7 @@ attachmentRoutes.delete("/:id", authRequired, async (c) => {
     return c.json({ error: "Permission denied" }, 403);
   }
 
-  // Delete from R2
-  if (att.reference) {
-    await c.env.BUCKET.delete(att.reference);
-  }
-
+  // Files stored in Telegram cannot be deleted via the bot API; only remove the DB row
   await c.env.DB.prepare("DELETE FROM attachment WHERE id = ?").bind(att.id).run();
   await deleteCachedKeys(c.env.CACHE, ["instance:stats"]);
   return c.json({});
@@ -349,8 +357,6 @@ attachmentRoutes.post("/:action", authRequired, async (c) => {
 
   const attachments = await findAttachmentsByTokens(c.env.DB, (body.names || body.ids || []).map(String));
   const deletableAttachments = attachments.filter((att) => att.creator_id === user.id || user.role === "ADMIN");
-
-  await Promise.all(deletableAttachments.map((att) => att.reference ? c.env.BUCKET.delete(att.reference) : Promise.resolve()));
 
   const attachmentIds = deletableAttachments.map((att) => att.id);
   for (const chunk of chunkValues(attachmentIds, 900)) {

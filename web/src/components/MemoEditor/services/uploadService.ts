@@ -1,5 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { attachmentServiceClient } from "@/connect";
+import { compressImageToWebp } from "@/helpers/image-compress";
 import type { Attachment } from "@/types/proto/api/v1/attachment_service_pb";
 import { AttachmentSchema, MotionMediaSchema } from "@/types/proto/api/v1/attachment_service_pb";
 import type { LocalFile } from "../types/attachment";
@@ -12,12 +13,14 @@ export const uploadService = {
 
     for (const localFile of localFiles) {
       const { file, motionMedia } = localFile;
-      const buffer = new Uint8Array(await file.arrayBuffer());
+      // Keep motion-photo pairs byte-identical; compress everything else to WebP when beneficial
+      const uploadFile = motionMedia ? file : ((await compressImageToWebp(file)) ?? file);
+      const buffer = new Uint8Array(await uploadFile.arrayBuffer());
       const attachment = await attachmentServiceClient.createAttachment({
         attachment: create(AttachmentSchema, {
-          filename: file.name,
-          size: BigInt(file.size),
-          type: file.type,
+          filename: uploadFile.name,
+          size: BigInt(uploadFile.size),
+          type: uploadFile.type,
           content: buffer,
           motionMedia: motionMedia ? create(MotionMediaSchema, motionMedia) : undefined,
         }),
