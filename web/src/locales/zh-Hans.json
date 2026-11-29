@@ -779,7 +779,7 @@
       "sidebar-width": "侧边栏宽度",
       "sidebar-width-description": "可在 224 到 400 像素之间调节，默认 256 像素。",
       "sidebar-gap": "侧边栏间距",
-      "sidebar-gap-description": "侧边栏和主内容之间的空隙，可在 0 到 48 像素之间调节，默认 16 像素。",
+      "sidebar-gap-description": "侧边栏和主内容之间的空隙，可在 0 到 48 像素之间调节，默认 8 像素。",
       "sidebar-outer-margin": "侧边栏外边距",
       "sidebar-outer-margin-description": "侧边栏与窗口边缘之间的空隙，仅在侧边栏位于右侧时生效，可在 0 到 48 像素之间调节，默认 16 像素。",
       "editor-title": "编辑器与内容",

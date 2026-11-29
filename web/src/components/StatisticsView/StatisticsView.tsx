@@ -16,7 +16,7 @@ const StatisticsView = (props: Props) => {
   const [visibleMonthString, setVisibleMonthString] = useState(dayjs().format("YYYY-MM"));
 
   return (
-    <div className="group w-full mt-2 flex flex-col text-muted-foreground animate-fade-in">
+    <div className="group w-full mt-1 flex flex-col text-muted-foreground animate-fade-in">
       <MonthNavigator
         visibleMonth={visibleMonthString}
         onMonthChange={setVisibleMonthString}

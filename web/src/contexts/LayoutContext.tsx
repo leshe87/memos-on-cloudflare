@@ -17,7 +17,7 @@ export interface LayoutSettings {
 export const DEFAULT_LAYOUT_SETTINGS: LayoutSettings = {
   sidebarPosition: "left",
   sidebarWidth: 256,
-  sidebarGap: 16,
+  sidebarGap: 8,
   sidebarOuterMargin: 16,
   editorPosition: "top",
   editorWidth: 672,
@@ -74,8 +74,24 @@ export function LayoutProvider({ children }: { children: ReactNode }) {
     try {
       const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (cached) {
+        const data = JSON.parse(cached) as Partial<LayoutSettings>;
+        // Migration: the old default sidebar gap was 16, the new default is 8.
+        // A stored value of exactly 16 cannot be distinguished from the old
+        // default, so it is migrated to 8 as well.
+        const migrated = data.sidebarGap === 16;
+        if (migrated) {
+          data.sidebarGap = 8;
+        }
         // Older saved settings may still carry `contentWidth`; it is ignored here.
-        return sanitizeSettings(JSON.parse(cached) as Partial<LayoutSettings>);
+        const settings = sanitizeSettings(data);
+        if (migrated) {
+          try {
+            localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(settings));
+          } catch (error) {
+            console.warn("Failed to persist migrated layout settings:", error);
+          }
+        }
+        return settings;
       }
     } catch (error) {
       console.warn("Failed to load layout settings from localStorage:", error);

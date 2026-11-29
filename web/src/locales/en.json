@@ -498,7 +498,7 @@
       "sidebar-width": "Sidebar width",
       "sidebar-width-description": "Adjustable from 224 to 400 pixels. Default is 256 pixels.",
       "sidebar-gap": "Sidebar gap",
-      "sidebar-gap-description": "Space between the sidebar and the main content, adjustable from 0 to 48 pixels. Default is 16 pixels.",
+      "sidebar-gap-description": "Space between the sidebar and the main content, adjustable from 0 to 48 pixels. Default is 8 pixels.",
       "sidebar-outer-margin": "Sidebar outer margin",
       "sidebar-outer-margin-description": "Space between the sidebar and the window edge, only when the sidebar is on the right. Adjustable from 0 to 48 pixels. Default is 16 pixels.",
       "editor-title": "Editor & content",

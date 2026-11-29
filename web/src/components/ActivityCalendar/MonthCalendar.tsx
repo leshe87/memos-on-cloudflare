@@ -10,7 +10,7 @@ import { getTooltipText } from "./utils";
 
 const GRID_STYLES: Record<CalendarSize, { gap: string; headerText: string }> = {
   small: { gap: "gap-1.5", headerText: "text-[10px]" },
-  default: { gap: "gap-2", headerText: "text-xs" },
+  default: { gap: "gap-1", headerText: "text-xs" },
 };
 
 interface WeekdayHeaderProps {
@@ -19,7 +19,7 @@ interface WeekdayHeaderProps {
 }
 
 const WeekdayHeader = memo(({ weekDays, size }: WeekdayHeaderProps) => (
-  <div className={cn("grid grid-cols-7 mb-1", GRID_STYLES[size].gap, GRID_STYLES[size].headerText)} role="row">
+  <div className={cn("grid grid-cols-7 mb-0.5", GRID_STYLES[size].gap, GRID_STYLES[size].headerText)} role="row">
     {weekDays.map((label, index) => (
       <div
         key={index}

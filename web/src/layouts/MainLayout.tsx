@@ -96,7 +96,10 @@ const MainLayout = () => {
       )}
       {!sidebarOnRight && desktopExplorer}
       <div className={MAIN_CONTENT_CLASS_NAME}>
-        <div className={cn("w-full mx-auto px-4 sm:px-6 md:pt-6 pb-8")}>
+        {/* Tighten the padding on the side facing the sidebar (md and up,
+            when the sidebar is visible) so the main content sits closer to it;
+            the outer side keeps the roomier px-6. */}
+        <div className={cn("w-full mx-auto px-4 sm:px-6 md:pt-6 pb-8", sidebarOnRight ? "md:pr-2" : "md:pl-2")}>
           <Outlet />
         </div>
       </div>

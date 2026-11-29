@@ -24,10 +24,12 @@ export const CalendarCell = memo((props: CalendarCellProps) => {
   };
 
   const sizeConfig = size === "small" ? SMALL_CELL_SIZE : DEFAULT_CELL_SIZE;
-  const smallExtraClasses = size === "small" ? `${SMALL_CELL_SIZE.dimensions} min-h-0` : "";
+  // Default cells use a fixed short height instead of aspect-square so the
+  // month grid stays compact; the small variant (year picker) keeps squares.
+  const smallExtraClasses = size === "small" ? `aspect-square ${SMALL_CELL_SIZE.dimensions} min-h-0` : "h-6";
 
   const baseClasses = cn(
-    "aspect-square w-full flex items-center justify-center text-center transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 select-none border border-border/10 bg-muted/20",
+    "w-full flex items-center justify-center text-center transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/40 focus-visible:ring-offset-2 select-none border border-border/10 bg-muted/20",
     sizeConfig.font,
     sizeConfig.borderRadius,
     smallExtraClasses,

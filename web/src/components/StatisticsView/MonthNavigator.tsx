@@ -43,7 +43,7 @@ export const MonthNavigator = memo(({ visibleMonth, onMonthChange, activityStats
   );
 
   return (
-    <header className="w-full mb-2 flex items-center justify-between gap-2">
+    <header className="w-full mb-1 flex items-center justify-between gap-2">
       <Dialog open={isOpen} onOpenChange={setIsOpen}>
         <DialogTrigger asChild>
           <button
@@ -75,7 +75,7 @@ export const MonthNavigator = memo(({ visibleMonth, onMonthChange, activityStats
           size="sm"
           onClick={handlePrevMonth}
           aria-label="Previous month"
-          className="h-7 w-7 p-0 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/40"
+          className="h-6 w-6 p-0 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/40"
         >
           <ChevronLeftIcon className="w-4 h-4" />
         </Button>
@@ -84,7 +84,7 @@ export const MonthNavigator = memo(({ visibleMonth, onMonthChange, activityStats
           size="sm"
           onClick={handleNextMonth}
           aria-label="Next month"
-          className="h-7 w-7 p-0 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/40"
+          className="h-6 w-6 p-0 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/40"
         >
           <ChevronRightIcon className="w-4 h-4" />
         </Button>
