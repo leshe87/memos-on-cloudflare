@@ -77,14 +77,19 @@ const MainLayout = () => {
   const mainContentMaxWidth = contentColumnWidth + 32;
 
   // Desktop sidebar (search, calendar, shortcuts, tags). Rendered before the
-  // main content when on the left, after it when on the right.
-  // When on the right, marginRight leaves a gap between the sidebar and the
-  // window's right edge; on the left the sidebar sits next to the icon bar,
-  // so no outer margin is applied.
+  // main content when on the left, after it when on the right. No border on
+  // either side: the divider line between the sidebar and the main content
+  // was removed at the user's request.
+  // Outer margin on the window-facing side: the main column's inner
+  // container keeps a 24px padding (sm:px-6) on its outer side, so the
+  // sidebar needs the same 24px on its outer side for the two red distances
+  // (icon bar -> content edge, sidebar edge -> window edge) to be equal.
+  // On the right this adds to the user's outer-margin setting; on the left
+  // there is no such setting, so it is a flat 24px.
   const desktopExplorer = md && (
     <div
-      className={cn("sticky top-0 h-svh shrink-0 border-border transition-all", sidebarOnRight ? "border-l" : "border-r")}
-      style={{ width: layout.sidebarWidth, ...(sidebarOnRight ? { marginRight: layout.sidebarOuterMargin } : undefined) }}
+      className="sticky top-0 h-svh shrink-0 transition-all"
+      style={{ width: layout.sidebarWidth, ...(sidebarOnRight ? { marginRight: layout.sidebarOuterMargin + 24 } : { marginLeft: 24 }) }}
     >
       <MemoExplorer className="px-3 py-6" {...memoExplorerProps} />
     </div>
