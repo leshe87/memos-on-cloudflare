@@ -6,6 +6,7 @@ import { deriveDefaultCreateTimeFromFilters } from "@/components/MemoEditor/util
 import { Button } from "@/components/ui/button";
 import { userServiceClient } from "@/connect";
 import type { EditorPosition } from "@/contexts/LayoutContext";
+import { useLayout } from "@/contexts/LayoutContext";
 import { useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { DEFAULT_LIST_MEMOS_PAGE_SIZE } from "@/helpers/consts";
 import { useInfiniteMemos } from "@/hooks/useMemoQueries";
@@ -94,6 +95,7 @@ const PagedMemoList = (props: Props) => {
   const t = useTranslate();
   const queryClient = useQueryClient();
   const { filters } = useMemoFilterContext();
+  const { layout } = useLayout();
 
   const showMemoEditor = props.showMemoEditor ?? false;
   const defaultCreateTime = useMemo(() => deriveDefaultCreateTimeFromFilters(filters), [filters]);
@@ -157,9 +159,24 @@ const PagedMemoList = (props: Props) => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  // Editor and memo list are sized independently, each centered in the main column.
-  const widthProps = (width?: number) =>
-    width === undefined ? { className: "max-w-2xl", style: undefined } : { className: undefined, style: { maxWidth: width } };
+  // Editor and memo list are sized independently. When a fixed width is set
+  // (Home page), the column is centered in the wide main area by default.
+  // With contentAlign "sidebar", the column is pushed to the sidebar side
+  // on desktop (md and up, when the sidebar is visible) so the gap between
+  // the content and the sidebar disappears and the slack moves to the other
+  // side; on mobile it stays centered. Pages without a fixed width
+  // (archived/explore/profile) keep the centered max-w-2xl default.
+  const sidebarOnRight = layout.sidebarPosition === "right";
+  const alignToSidebar = layout.contentAlign === "sidebar";
+  const widthProps = (width?: number) => {
+    if (width === undefined) {
+      return { className: "max-w-2xl", style: undefined };
+    }
+    return {
+      className: alignToSidebar ? (sidebarOnRight ? "md:ml-auto md:mr-0" : "md:mr-auto md:ml-0") : undefined,
+      style: { maxWidth: width },
+    };
+  };
   const editorWidthProps = widthProps(props.editorMaxWidth);
   const listWidthProps = widthProps(props.listMaxWidth);
 

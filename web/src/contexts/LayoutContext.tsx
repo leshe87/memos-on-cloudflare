@@ -2,6 +2,7 @@ import { createContext, type ReactNode, useContext, useState } from "react";
 
 export type SidebarPosition = "left" | "right";
 export type EditorPosition = "top" | "bottom";
+export type ContentAlign = "sidebar" | "center";
 
 export interface LayoutSettings {
   sidebarPosition: SidebarPosition;
@@ -12,6 +13,7 @@ export interface LayoutSettings {
   editorWidth: number;
   memoListWidth: number;
   editorHeight: number;
+  contentAlign: ContentAlign;
 }
 
 export const DEFAULT_LAYOUT_SETTINGS: LayoutSettings = {
@@ -23,6 +25,7 @@ export const DEFAULT_LAYOUT_SETTINGS: LayoutSettings = {
   editorWidth: 672,
   memoListWidth: 672,
   editorHeight: 30,
+  contentAlign: "sidebar",
 };
 
 export const SIDEBAR_WIDTH_MIN = 224;
@@ -67,6 +70,9 @@ const sanitizeSettings = (data: Partial<LayoutSettings>): LayoutSettings => ({
   editorWidth: clampSetting(data.editorWidth, EDITOR_WIDTH_MIN, EDITOR_WIDTH_MAX, DEFAULT_LAYOUT_SETTINGS.editorWidth),
   memoListWidth: clampSetting(data.memoListWidth, MEMO_LIST_WIDTH_MIN, MEMO_LIST_WIDTH_MAX, DEFAULT_LAYOUT_SETTINGS.memoListWidth),
   editorHeight: clampSetting(data.editorHeight, EDITOR_HEIGHT_MIN, EDITOR_HEIGHT_MAX, DEFAULT_LAYOUT_SETTINGS.editorHeight),
+  // Older saved settings have no contentAlign field; anything other than
+  // "center" falls back to the default "sidebar".
+  contentAlign: data.contentAlign === "center" ? "center" : "sidebar",
 });
 
 export function LayoutProvider({ children }: { children: ReactNode }) {

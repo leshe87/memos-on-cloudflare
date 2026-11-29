@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
+  type ContentAlign,
   EDITOR_HEIGHT_MAX,
   EDITOR_HEIGHT_MIN,
   EDITOR_WIDTH_MAX,
@@ -139,6 +140,18 @@ const LayoutSection = () => {
               />
               <span className="w-16 shrink-0 text-right text-sm text-muted-foreground">{layout.memoListWidth} px</span>
             </div>
+          </SettingListItem>
+
+          <SettingListItem label={t("setting.layout.content-align")} description={t("setting.layout.content-align-description")}>
+            <Select value={layout.contentAlign} onValueChange={(value) => updateLayout({ contentAlign: value as ContentAlign })}>
+              <SelectTrigger className="min-w-fit">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="sidebar">{t("setting.layout.content-align-sidebar")}</SelectItem>
+                <SelectItem value="center">{t("setting.layout.content-align-center")}</SelectItem>
+              </SelectContent>
+            </Select>
           </SettingListItem>
 
           <SettingListItem label={t("setting.layout.editor-height")} description={t("setting.layout.editor-height-description")}>
