@@ -68,6 +68,14 @@ const MainLayout = () => {
   const memoExplorerProps = { context, statisticsData: statistics, tagCount: tags };
   const sidebarOnRight = layout.sidebarPosition === "right";
 
+  // Desktop only: cap the main column so the main content + sidebar center
+  // as a whole in the row, with equal blank space on both sides. The content
+  // column is the wider of the editor / memo-list widths on home, and the
+  // default max-w-2xl (672px) on other pages; +32px covers the inner
+  // container's horizontal padding (24px outer + 8px on the sidebar side).
+  const contentColumnWidth = context === "home" ? Math.max(layout.editorWidth, layout.memoListWidth) : 672;
+  const mainContentMaxWidth = contentColumnWidth + 32;
+
   // Desktop sidebar (search, calendar, shortcuts, tags). Rendered before the
   // main content when on the left, after it when on the right.
   // When on the right, marginRight leaves a gap between the sidebar and the
@@ -84,7 +92,7 @@ const MainLayout = () => {
 
   return (
     <section
-      className="@container w-full min-h-full flex flex-col justify-start items-center md:flex-row md:items-start"
+      className="@container w-full min-h-full flex flex-col justify-start items-center md:flex-row md:items-start md:justify-center"
       // Desktop only: gap between the sidebar and the main content. column-gap
       // has no effect in the mobile column layout, but gate on `md` anyway.
       style={md ? { columnGap: layout.sidebarGap } : undefined}
@@ -95,7 +103,9 @@ const MainLayout = () => {
         </MobileHeader>
       )}
       {!sidebarOnRight && desktopExplorer}
-      <div className={MAIN_CONTENT_CLASS_NAME}>
+      {/* Desktop only: cap the width so the row centers as a whole; on
+          mobile the column stays full-width. */}
+      <div className={MAIN_CONTENT_CLASS_NAME} style={md ? { maxWidth: mainContentMaxWidth } : undefined}>
         {/* Tighten the padding on the side facing the sidebar (md and up,
             when the sidebar is visible) so the main content sits closer to it;
             the outer side keeps the roomier px-6. */}
