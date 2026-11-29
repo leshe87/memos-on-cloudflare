@@ -100,7 +100,12 @@ const MainLayout = () => {
       className="@container w-full min-h-full flex flex-col justify-start items-center md:flex-row md:items-start md:justify-center"
       // Desktop only: gap between the sidebar and the main content. column-gap
       // has no effect in the mobile column layout, but gate on `md` anyway.
-      style={md ? { columnGap: layout.sidebarGap } : undefined}
+      // paddingRight: 64 offsets the 64px (pl-16) the fixed icon bar takes on
+      // the left in RootLayout, so the main content + sidebar center as a
+      // whole in the full window, ignoring the icon bar: equal blank space on
+      // both window edges. (The icon bar itself stays for navigation; it is
+      // only excluded from the centering.)
+      style={md ? { columnGap: layout.sidebarGap, paddingRight: 64 } : undefined}
     >
       {!md && (
         <MobileHeader>
