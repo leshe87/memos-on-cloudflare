@@ -79,16 +79,13 @@ const MainLayout = () => {
   // Desktop sidebar (search, calendar, shortcuts, tags). Rendered before the
   // main content when on the left, after it when on the right. No border on
   // either side: the divider line between the sidebar and the main content
-  // was removed at the user's request.
-  // Outer margin on the window-facing side: the main column's inner
-  // container keeps a 24px padding (sm:px-6) on its outer side, so the
-  // sidebar needs the same 24px on its outer side for the two red distances
-  // (icon bar -> content edge, sidebar edge -> window edge) to be equal.
-  // On the right this adds to the user's outer-margin setting; on the left
-  // there is no such setting, so it is a flat 24px.
+  // was removed at the user's request. The sidebar is NOT sticky and has no
+  // fixed height: it grows with its content and scrolls with the page, so
+  // there is only the webpage's own scrollbar (the date side used to have
+  // its own scrollbar via sticky + h-svh + overflow-auto).
   const desktopExplorer = md && (
     <div
-      className="sticky top-0 h-svh shrink-0 transition-all"
+      className="shrink-0 transition-all"
       style={{ width: layout.sidebarWidth, ...(sidebarOnRight ? { marginRight: layout.sidebarOuterMargin + 24 } : { marginLeft: 24 }) }}
     >
       <MemoExplorer className="px-3 py-6" {...memoExplorerProps} />
