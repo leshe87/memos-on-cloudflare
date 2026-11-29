@@ -8,7 +8,7 @@ import InsertMenu from "../Toolbar/InsertMenu";
 import VisibilitySelector from "../Toolbar/VisibilitySelector";
 import type { EditorToolbarProps } from "../types";
 
-export const EditorToolbar: FC<EditorToolbarProps> = ({ onSave, onCancel, memoName, onAudioRecorderClick }) => {
+export const EditorToolbar: FC<EditorToolbarProps> = ({ onSave, onCancel, memoName, onAudioRecorderClick, onInsertTag, onInsertTodo }) => {
   const t = useTranslate();
   const { state, actions, dispatch } = useEditorContext();
   const { memoRelatedSetting } = useInstance();
@@ -29,7 +29,8 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({ onSave, onCancel, memoNa
   };
 
   return (
-    <div className="w-full flex flex-row justify-between items-center mb-2">
+    <div className="w-full flex flex-col gap-1 mb-2">
+      {/* Row 1: insert icon row (tag, to-do, attachment, link, location, more). */}
       <div className="flex flex-row justify-start items-center">
         <InsertMenu
           isUploading={state.ui.isLoading.uploading}
@@ -38,21 +39,28 @@ export const EditorToolbar: FC<EditorToolbarProps> = ({ onSave, onCancel, memoNa
           onToggleFocusMode={handleToggleFocusMode}
           memoName={memoName}
           onAudioRecorderClick={onAudioRecorderClick}
+          onInsertTag={onInsertTag}
+          onInsertTodo={onInsertTodo}
         />
       </div>
 
-      <div className="flex flex-row justify-end items-center gap-2">
-        <VisibilitySelector value={state.metadata.visibility} onChange={handleVisibilityChange} />
+      {/* Row 2: visibility on the left, cancel/save on the right. */}
+      <div className="flex flex-row justify-between items-center">
+        <div className="flex flex-row justify-start items-center">
+          <VisibilitySelector value={state.metadata.visibility} onChange={handleVisibilityChange} />
+        </div>
 
-        {onCancel && (
-          <Button variant="ghost" onClick={onCancel} disabled={isSaving}>
-            {t("common.cancel")}
+        <div className="flex flex-row justify-end items-center gap-2">
+          {onCancel && (
+            <Button variant="ghost" onClick={onCancel} disabled={isSaving}>
+              {t("common.cancel")}
+            </Button>
+          )}
+
+          <Button onClick={onSave} disabled={!valid || isSaving}>
+            {isSaving ? t("editor.saving") : t("editor.save")}
           </Button>
-        )}
-
-        <Button onClick={onSave} disabled={!valid || isSaving}>
-          {isSaving ? t("editor.saving") : t("editor.save")}
-        </Button>
+        </div>
       </div>
     </div>
   );

@@ -25,14 +25,13 @@ interface Props {
   collapsed?: boolean;
 }
 
-const UserMenu = (props: Props) => {
-  const { collapsed } = props;
-  const t = useTranslate();
+// Menu actions shared by the avatar dropdown (UserMenu) and the quick-action
+// icon buttons in the left icon bar (Navigation).
+export const useUserMenuActions = () => {
   const navigateTo = useNavigateTo();
   const currentUser = useCurrentUser();
   const { userGeneralSetting, refetchSettings, logout } = useAuth();
   const { mutate: updateUserGeneralSetting } = useUpdateUserGeneralSetting(currentUser?.name);
-  const sseStatus = useSSEConnectionStatus();
   const currentLocale = getLocaleWithFallback(userGeneralSetting?.locale);
   const currentTheme = getThemeWithFallback(userGeneralSetting?.theme);
 
@@ -72,8 +71,15 @@ const UserMenu = (props: Props) => {
 
     try {
       // Then clear user-specific localStorage items
-      // Preserve app-wide settings (theme, locale, view preferences, tag view settings)
-      const keysToPreserve = ["memos-theme", "memos-locale", "memos-view-setting", "tag-view-as-tree", "tag-tree-auto-expand"];
+      // Preserve app-wide settings (theme, locale, view preferences, tag view settings, layout setting)
+      const keysToPreserve = [
+        "memos-theme",
+        "memos-locale",
+        "memos-view-setting",
+        "tag-view-as-tree",
+        "tag-tree-auto-expand",
+        "memos-layout-setting",
+      ];
       const keysToRemove: string[] = [];
 
       for (let i = 0; i < localStorage.length; i++) {
@@ -91,6 +97,35 @@ const UserMenu = (props: Props) => {
     // Always redirect to auth page (use replace to prevent back navigation)
     window.location.replace(Routes.AUTH);
   };
+
+  return {
+    currentUser,
+    currentLocale,
+    currentTheme,
+    handleLocaleChange,
+    handleThemeChange,
+    handleSignOut,
+    goToProfile: () => navigateTo(`/u/${encodeURIComponent(currentUser?.username ?? "")}`),
+    goToArchived: () => navigateTo(Routes.ARCHIVED),
+    goToSettings: () => navigateTo(Routes.SETTING),
+  };
+};
+
+const UserMenu = (props: Props) => {
+  const { collapsed } = props;
+  const t = useTranslate();
+  const {
+    currentUser,
+    currentLocale,
+    currentTheme,
+    handleLocaleChange,
+    handleThemeChange,
+    handleSignOut,
+    goToProfile,
+    goToArchived,
+    goToSettings,
+  } = useUserMenuActions();
+  const sseStatus = useSSEConnectionStatus();
 
   return (
     <DropdownMenu>
@@ -124,11 +159,11 @@ const UserMenu = (props: Props) => {
         </div>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
-        <DropdownMenuItem onClick={() => navigateTo(`/u/${encodeURIComponent(currentUser?.username ?? "")}`)}>
+        <DropdownMenuItem onClick={goToProfile}>
           <SquareUserIcon className="size-4 text-muted-foreground" />
           {t("common.profile")}
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => navigateTo(Routes.ARCHIVED)}>
+        <DropdownMenuItem onClick={goToArchived}>
           <ArchiveIcon className="size-4 text-muted-foreground" />
           {t("common.archived")}
         </DropdownMenuItem>
@@ -162,7 +197,7 @@ const UserMenu = (props: Props) => {
             ))}
           </DropdownMenuSubContent>
         </DropdownMenuSub>
-        <DropdownMenuItem onClick={() => navigateTo(Routes.SETTING)}>
+        <DropdownMenuItem onClick={goToSettings}>
           <SettingsIcon className="size-4 text-muted-foreground" />
           {t("common.settings")}
         </DropdownMenuItem>

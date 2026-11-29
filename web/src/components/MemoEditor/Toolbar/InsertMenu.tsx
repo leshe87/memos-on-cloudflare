@@ -1,16 +1,16 @@
 import { LatLng } from "leaflet";
 import { uniqBy } from "lodash-es";
 import {
-  FileIcon,
+  HashIcon,
   ImageIcon,
   LinkIcon,
   LoaderIcon,
-  type LucideIcon,
   MapPinIcon,
   Maximize2Icon,
   MicIcon,
   MoreHorizontalIcon,
-  PlusIcon,
+  PaperclipIcon,
+  SquareCheckIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "react-hot-toast";
@@ -18,18 +18,14 @@ import { useDebounce } from "react-use";
 import { LinkMemoDialog, LocationDialog } from "@/components/MemoMetadata";
 import { useReverseGeocoding } from "@/components/map";
 import { Button } from "@/components/ui/button";
-import { useInstance } from "@/contexts/InstanceContext";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuSub,
-  DropdownMenuSubContent,
-  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-  useDropdownMenuSubHoverDelay,
 } from "@/components/ui/dropdown-menu";
+import { useInstance } from "@/contexts/InstanceContext";
 import type { MemoRelation } from "@/types/proto/api/v1/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
 import { useFileUpload, useLinkMemo, useLocation } from "../hooks";
@@ -45,12 +41,6 @@ const InsertMenu = (props: InsertMenuProps) => {
 
   const [linkDialogOpen, setLinkDialogOpen] = useState(false);
   const [locationDialogOpen, setLocationDialogOpen] = useState(false);
-  const [moreSubmenuOpen, setMoreSubmenuOpen] = useState(false);
-
-  const { handleTriggerEnter, handleTriggerLeave, handleContentEnter, handleContentLeave } = useDropdownMenuSubHoverDelay(
-    150,
-    setMoreSubmenuOpen,
-  );
 
   const maxUploadSizeMiB = useMemo(() => {
     const value = Number(storageSetting.uploadSizeLimitMb || 0);
@@ -142,11 +132,6 @@ const InsertMenu = (props: InsertMenuProps) => {
     setLocationDialogOpen(false);
   }, [locationReset]);
 
-  const handleToggleFocusMode = useCallback(() => {
-    onToggleFocusMode?.();
-    setMoreSubmenuOpen(false);
-  }, [onToggleFocusMode]);
-
   const handleMediaUploadClick = useCallback(() => {
     handleUploadClick("image/*,video/*");
   }, [handleUploadClick]);
@@ -155,82 +140,60 @@ const InsertMenu = (props: InsertMenuProps) => {
     handleUploadClick();
   }, [handleUploadClick]);
 
-  const menuItems = useMemo(
-    () =>
-      [
-        {
-          key: "upload-media",
-          label: t("attachment-library.tabs.media"),
-          icon: ImageIcon,
-          onClick: handleMediaUploadClick,
-        },
-        {
-          key: "record-audio",
-          label: t("editor.audio-recorder.trigger"),
-          icon: MicIcon,
-          onClick: () => props.onAudioRecorderClick?.(),
-        },
-        {
-          key: "upload-file",
-          label: t("common.file"),
-          icon: FileIcon,
-          onClick: handleFileUploadClick,
-        },
-        {
-          key: "link",
-          label: t("editor.insert-menu.link-memo"),
-          icon: LinkIcon,
-          onClick: handleOpenLinkDialog,
-        },
-        {
-          key: "location",
-          label: t("editor.insert-menu.add-location"),
-          icon: MapPinIcon,
-          onClick: handleLocationClick,
-        },
-      ] satisfies Array<{ key: string; label: string; icon: LucideIcon; onClick: () => void }>,
-    [handleFileUploadClick, handleLocationClick, handleMediaUploadClick, handleOpenLinkDialog, props, t],
-  );
-
   return (
     <>
-      <DropdownMenu modal={false}>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" size="icon" className="shadow-none" disabled={isUploading}>
-            {isUploading ? <LoaderIcon className="size-4 animate-spin" /> : <PlusIcon className="size-4" />}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          {menuItems.slice(0, 3).map((item) => (
-            <DropdownMenuItem key={item.key} onClick={item.onClick}>
-              <item.icon className="w-4 h-4" />
-              {item.label}
-            </DropdownMenuItem>
-          ))}
-          <DropdownMenuSeparator />
-          {menuItems.slice(3).map((item) => (
-            <DropdownMenuItem key={item.key} onClick={item.onClick}>
-              <item.icon className="w-4 h-4" />
-              {item.label}
-            </DropdownMenuItem>
-          ))}
-          <DropdownMenuSeparator />
-          {/* View submenu with Focus Mode */}
-          <DropdownMenuSub open={moreSubmenuOpen} onOpenChange={setMoreSubmenuOpen}>
-            <DropdownMenuSubTrigger onPointerEnter={handleTriggerEnter} onPointerLeave={handleTriggerLeave}>
+      {/* Icon row, old-Memos style: tag, to-do, attachment, link, location, more. */}
+      <div className="flex flex-row justify-start items-center">
+        <Button variant="ghost" size="icon" title={t("editor.insert-menu.add-tag")} onClick={() => props.onInsertTag?.()}>
+          <HashIcon className="w-4 h-4" />
+        </Button>
+        <Button variant="ghost" size="icon" title={t("editor.insert-menu.add-todo")} onClick={() => props.onInsertTodo?.()}>
+          <SquareCheckIcon className="w-4 h-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          title={t("editor.insert-menu.upload-file")}
+          onClick={handleFileUploadClick}
+          disabled={isUploading}
+        >
+          {isUploading ? <LoaderIcon className="w-4 h-4 animate-spin" /> : <PaperclipIcon className="w-4 h-4" />}
+        </Button>
+        <Button variant="ghost" size="icon" title={t("editor.insert-menu.link-memo")} onClick={handleOpenLinkDialog}>
+          <LinkIcon className="w-4 h-4" />
+        </Button>
+        <Button
+          variant="ghost"
+          size="icon"
+          title={t("editor.insert-menu.add-location")}
+          onClick={handleLocationClick}
+          className={initialLocation ? "text-primary" : undefined}
+        >
+          <MapPinIcon className="w-4 h-4" />
+        </Button>
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" title={t("common.more")}>
               <MoreHorizontalIcon className="w-4 h-4" />
-              {t("common.more")}
-            </DropdownMenuSubTrigger>
-            <DropdownMenuSubContent onPointerEnter={handleContentEnter} onPointerLeave={handleContentLeave}>
-              <DropdownMenuItem onClick={handleToggleFocusMode}>
-                <Maximize2Icon className="w-4 h-4" />
-                {t("editor.focus-mode")}
-              </DropdownMenuItem>
-            </DropdownMenuSubContent>
-          </DropdownMenuSub>
-          <div className="px-2 py-1 text-xs text-muted-foreground opacity-80">{t("editor.slash-commands")}</div>
-        </DropdownMenuContent>
-      </DropdownMenu>
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem onClick={handleMediaUploadClick}>
+              <ImageIcon className="w-4 h-4" />
+              {t("attachment-library.tabs.media")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => props.onAudioRecorderClick?.()}>
+              <MicIcon className="w-4 h-4" />
+              {t("editor.audio-recorder.trigger")}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => onToggleFocusMode?.()}>
+              <Maximize2Icon className="w-4 h-4" />
+              {t("editor.focus-mode")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
 
       {/* Hidden file input */}
       <input

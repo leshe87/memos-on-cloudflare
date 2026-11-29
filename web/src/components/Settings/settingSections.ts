@@ -3,6 +3,7 @@ import {
   CogIcon,
   HeartHandshakeIcon,
   KeyIcon,
+  LayoutDashboardIcon,
   LibraryIcon,
   type LucideIcon,
   MailIcon,
@@ -15,6 +16,7 @@ import {
 import { type ComponentType } from "react";
 import AISection from "@/components/Settings/AISection";
 import InstanceSection from "@/components/Settings/InstanceSection";
+import LayoutSection from "@/components/Settings/LayoutSection";
 import MemberSection from "@/components/Settings/MemberSection";
 import MemoRelatedSettings from "@/components/Settings/MemoRelatedSettings";
 import MyAccountSection from "@/components/Settings/MyAccountSection";
@@ -30,6 +32,7 @@ import { InstanceSetting_Key } from "@/types/proto/api/v1/instance_service_pb";
 export type SettingSectionKey =
   | "my-account"
   | "preference"
+  | "layout"
   | "webhook"
   | "member"
   | "system"
@@ -66,6 +69,13 @@ export const SETTINGS_SECTIONS: SettingSectionDefinition[] = [
     labelKey: "setting.preference.label",
     icon: CogIcon,
     component: PreferencesSection,
+  },
+  {
+    key: "layout",
+    scope: "basic",
+    labelKey: "setting.layout.label",
+    icon: LayoutDashboardIcon,
+    component: LayoutSection,
   },
   {
     key: "webhook",

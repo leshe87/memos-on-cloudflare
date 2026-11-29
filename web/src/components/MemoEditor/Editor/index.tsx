@@ -35,15 +35,16 @@ const Editor = forwardRef(function Editor(props: EditorProps, ref: React.Forward
     isInIME = false,
     onCompositionStart,
     onCompositionEnd,
+    minHeight = 0,
   } = props;
   const editorRef = useRef<HTMLTextAreaElement>(null);
 
   const updateEditorHeight = useCallback(() => {
     if (editorRef.current) {
       editorRef.current.style.height = "auto";
-      editorRef.current.style.height = `${editorRef.current.scrollHeight ?? 0}px`;
+      editorRef.current.style.height = `${Math.max(editorRef.current.scrollHeight ?? 0, minHeight)}px`;
     }
-  }, []);
+  }, [minHeight]);
 
   const updateContent = useCallback(() => {
     if (editorRef.current) {
@@ -186,6 +187,11 @@ const Editor = forwardRef(function Editor(props: EditorProps, ref: React.Forward
     updateEditorHeight();
   }, [isFocusMode, updateEditorHeight]);
 
+  // Recalculate editor height when the minimum height setting changes
+  useEffect(() => {
+    updateEditorHeight();
+  }, [minHeight, updateEditorHeight]);
+
   return (
     <div
       className={cn(
@@ -204,6 +210,7 @@ const Editor = forwardRef(function Editor(props: EditorProps, ref: React.Forward
         rows={1}
         placeholder={placeholder}
         ref={editorRef}
+        style={minHeight > 0 ? { minHeight } : undefined}
         onPaste={onPaste}
         onInput={handleEditorInput}
         onCompositionStart={onCompositionStart}

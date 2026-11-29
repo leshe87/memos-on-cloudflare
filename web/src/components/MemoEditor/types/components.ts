@@ -25,6 +25,8 @@ export interface MemoEditorProps {
 
 export interface EditorContentProps {
   placeholder?: string;
+  /** Minimum height (px) of the input box. Defaults to the natural one-line height. */
+  minHeight?: number;
 }
 
 export interface EditorToolbarProps {
@@ -32,6 +34,10 @@ export interface EditorToolbarProps {
   onCancel?: () => void;
   memoName?: string;
   onAudioRecorderClick: () => void;
+  /** Insert a "#" at the cursor to trigger tag suggestions. */
+  onInsertTag?: () => void;
+  /** Insert a "- [ ] " to-do item at the cursor. */
+  onInsertTodo?: () => void;
 }
 
 export interface EditorMetadataProps {
@@ -67,6 +73,10 @@ export interface InsertMenuProps {
   onToggleFocusMode?: () => void;
   memoName?: string;
   onAudioRecorderClick?: () => void;
+  /** Insert a "#" at the cursor to trigger tag suggestions. */
+  onInsertTag?: () => void;
+  /** Insert a "- [ ] " to-do item at the cursor. */
+  onInsertTodo?: () => void;
 }
 
 export interface TagSuggestionsProps {
@@ -90,6 +100,8 @@ export interface EditorProps {
   isInIME?: boolean;
   onCompositionStart?: () => void;
   onCompositionEnd?: () => void;
+  /** Minimum height (px) of the textarea. The box still auto-grows with content. */
+  minHeight?: number;
 }
 
 export interface VisibilitySelectorProps {

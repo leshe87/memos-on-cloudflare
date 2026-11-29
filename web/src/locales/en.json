@@ -164,7 +164,9 @@
     "insert-menu": {
       "add-location": "Add location",
       "link-memo": "Link memo",
-      "upload-file": "Upload file"
+      "upload-file": "Upload file",
+      "add-tag": "Add tag",
+      "add-todo": "Add to-do"
     },
     "no-changes-detected": "No changes detected",
     "save": "Save",
@@ -483,6 +485,35 @@
       "sunday": "Sunday",
       "week-start-day-description": "Controls the first day shown in calendar-style views.",
       "week-start-day": "Week start day"
+    },
+    "layout": {
+      "label": "Layout",
+      "description": "Adjust the page layout. Settings are saved only in this browser and apply immediately.",
+      "sidebar-title": "Sidebar",
+      "sidebar-description": "Search, calendar, shortcuts and tags live in the sidebar.",
+      "sidebar-position": "Sidebar position",
+      "sidebar-position-description": "Put the sidebar on the left or right side of the page.",
+      "sidebar-left": "Left",
+      "sidebar-right": "Right",
+      "sidebar-width": "Sidebar width",
+      "sidebar-width-description": "Adjustable from 224 to 400 pixels. Default is 256 pixels.",
+      "sidebar-gap": "Sidebar gap",
+      "sidebar-gap-description": "Space between the sidebar and the main content, adjustable from 0 to 48 pixels. Default is 16 pixels.",
+      "sidebar-outer-margin": "Sidebar outer margin",
+      "sidebar-outer-margin-description": "Space between the sidebar and the window edge, only when the sidebar is on the right. Adjustable from 0 to 48 pixels. Default is 16 pixels.",
+      "editor-title": "Editor & content",
+      "editor-description": "The editor and the memo list can be sized separately.",
+      "editor-position": "Editor position",
+      "editor-position-description": "Show the editor above or below the memo list.",
+      "editor-top": "Above the list",
+      "editor-bottom": "Below the list",
+      "editor-width": "Editor width",
+      "editor-width-description": "Adjustable from 480 to 1200 pixels. Default is 672 pixels. The editor is centered in the main column.",
+      "memo-list-width": "Memo list width",
+      "memo-list-width-description": "Adjustable from 480 to 1200 pixels. Default is 672 pixels.",
+      "editor-height": "Editor height",
+      "editor-height-description": "Minimum height of the input box, adjustable from 30 to 480 pixels. Default is 30 pixels. The box still grows automatically as you type.",
+      "reset": "Reset to defaults"
     },
     "member": {
       "active": "Active",

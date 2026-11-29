@@ -4,6 +4,7 @@ import type { MemoExplorerContext } from "@/components/MemoExplorer";
 import { MemoExplorer, MemoExplorerDrawer } from "@/components/MemoExplorer";
 import MobileHeader from "@/components/MobileHeader";
 import { userServiceClient } from "@/connect";
+import { useLayout } from "@/contexts/LayoutContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useFilteredMemoStats } from "@/hooks/useFilteredMemoStats";
 import useMediaQuery from "@/hooks/useMediaQuery";
@@ -12,14 +13,13 @@ import { Routes } from "@/router";
 
 const ARCHIVED_ROUTE = "/archived";
 const PROFILE_ROUTE = "/u/:username";
-const DESKTOP_EXPLORER_WIDTH_CLASS = "w-64";
-const DESKTOP_EXPLORER_CLASS_NAME = cn("sticky top-0 h-svh shrink-0 border-r border-border transition-all", DESKTOP_EXPLORER_WIDTH_CLASS);
 const MAIN_CONTENT_CLASS_NAME = "w-full min-h-full min-w-0 flex-1";
 
 const MainLayout = () => {
   const md = useMediaQuery("md");
   const location = useLocation();
   const currentUser = useCurrentUser();
+  const { layout } = useLayout();
   const [profileUserName, setProfileUserName] = useState<string | undefined>();
 
   // Determine context based on current route
@@ -66,24 +66,41 @@ const MainLayout = () => {
 
   const { statistics, tags } = useFilteredMemoStats({ userName: statsUserName, context });
   const memoExplorerProps = { context, statisticsData: statistics, tagCount: tags };
+  const sidebarOnRight = layout.sidebarPosition === "right";
+
+  // Desktop sidebar (search, calendar, shortcuts, tags). Rendered before the
+  // main content when on the left, after it when on the right.
+  // When on the right, marginRight leaves a gap between the sidebar and the
+  // window's right edge; on the left the sidebar sits next to the icon bar,
+  // so no outer margin is applied.
+  const desktopExplorer = md && (
+    <div
+      className={cn("sticky top-0 h-svh shrink-0 border-border transition-all", sidebarOnRight ? "border-l" : "border-r")}
+      style={{ width: layout.sidebarWidth, ...(sidebarOnRight ? { marginRight: layout.sidebarOuterMargin } : undefined) }}
+    >
+      <MemoExplorer className="px-3 py-6" {...memoExplorerProps} />
+    </div>
+  );
 
   return (
-    <section className="@container w-full min-h-full flex flex-col justify-start items-center md:flex-row md:items-start">
+    <section
+      className="@container w-full min-h-full flex flex-col justify-start items-center md:flex-row md:items-start"
+      // Desktop only: gap between the sidebar and the main content. column-gap
+      // has no effect in the mobile column layout, but gate on `md` anyway.
+      style={md ? { columnGap: layout.sidebarGap } : undefined}
+    >
       {!md && (
         <MobileHeader>
           <MemoExplorerDrawer {...memoExplorerProps} />
         </MobileHeader>
       )}
-      {md && (
-        <div className={DESKTOP_EXPLORER_CLASS_NAME}>
-          <MemoExplorer className="px-3 py-6" {...memoExplorerProps} />
-        </div>
-      )}
+      {!sidebarOnRight && desktopExplorer}
       <div className={MAIN_CONTENT_CLASS_NAME}>
         <div className={cn("w-full mx-auto px-4 sm:px-6 md:pt-6 pb-8")}>
           <Outlet />
         </div>
       </div>
+      {sidebarOnRight && desktopExplorer}
     </section>
   );
 };

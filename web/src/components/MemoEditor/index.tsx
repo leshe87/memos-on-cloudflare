@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "react-hot-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useInstance } from "@/contexts/InstanceContext";
+import { useLayout } from "@/contexts/LayoutContext";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { memoKeys } from "@/hooks/useMemoQueries";
 import { userKeys } from "@/hooks/useUserQueries";
@@ -50,6 +51,7 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
   const currentUser = useCurrentUser();
   const editorRef = useRef<EditorRefActions>(null);
   const { state, actions, dispatch } = useEditorContext();
+  const { layout } = useLayout();
   const { userGeneralSetting } = useAuth();
   const { aiSetting, memoRelatedSetting, fetchSetting } = useInstance();
   const [isAudioRecorderOpen, setIsAudioRecorderOpen] = useState(false);
@@ -200,6 +202,19 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
     dispatch(actions.toggleFocusMode());
   };
 
+  const handleInsertTag = useCallback(() => {
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.insertText("#");
+    // Tag suggestions listen for native input events to position their popup;
+    // programmatic insertion doesn't fire one, so dispatch it manually.
+    editor.getEditor()?.dispatchEvent(new Event("input", { bubbles: true }));
+  }, []);
+
+  const handleInsertTodo = useCallback(() => {
+    editorRef.current?.insertText("- [ ] ");
+  }, []);
+
   const handleStartAudioRecording = async () => {
     setIsAudioRecorderOpen(true);
     await audioRecorder.startRecording();
@@ -239,7 +254,7 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
       contentLengthLimit: memoRelatedSetting.contentLengthLimit,
     });
     if (!valid) {
-      toast.error(reasonKey ? t(reasonKey, reasonParams) : (reason || "Cannot save"));
+      toast.error(reasonKey ? t(reasonKey, reasonParams) : reason || "Cannot save");
       return;
     }
 
@@ -329,7 +344,7 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
         )}
 
         {/* Editor content grows to fill available space in focus mode */}
-        <EditorContent ref={editorRef} placeholder={placeholder} />
+        <EditorContent ref={editorRef} placeholder={placeholder} minHeight={layout.editorHeight} />
 
         {isAudioRecorderOpen &&
           (state.audioRecorder.status === "recording" || state.audioRecorder.status === "requesting_permission" || isTranscribingAudio) && (
@@ -347,7 +362,14 @@ const MemoEditorImpl: React.FC<MemoEditorProps> = ({
         {/* Metadata and toolbar grouped together at bottom */}
         <div className="w-full flex flex-col gap-2">
           <EditorMetadata memoName={memoName} />
-          <EditorToolbar onSave={handleSave} onCancel={onCancel} memoName={memoName} onAudioRecorderClick={handleAudioRecorderClick} />
+          <EditorToolbar
+            onSave={handleSave}
+            onCancel={onCancel}
+            memoName={memoName}
+            onAudioRecorderClick={handleAudioRecorderClick}
+            onInsertTag={handleInsertTag}
+            onInsertTodo={handleInsertTodo}
+          />
         </div>
       </div>
     </>

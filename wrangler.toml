@@ -15,7 +15,7 @@ APP_VERSION = "1.0.0"
 [[d1_databases]]
 binding = "DB"
 database_name = "cfmemos-db"
-database_id = "7b7034e2-e95c-4087-8f5c-0182093728a6"
+database_id = "ccd2dbbd-7833-4e21-a1c3-1ca32d32f42f"
 
 # File attachments are stored in a Telegram bot (like CloudFlare-ImgBed).
 # Set these secrets before deploying:

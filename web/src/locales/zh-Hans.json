@@ -166,7 +166,9 @@
     "insert-menu": {
       "add-location": "添加位置",
       "link-memo": "链接备忘录",
-      "upload-file": "上传文件"
+      "upload-file": "上传文件",
+      "add-tag": "添加标签",
+      "add-todo": "添加待办"
     },
     "audio-recorder": {
       "attachment-label": "录音",
@@ -764,6 +766,35 @@
       "last-updated": "上次更新于 {{ago}}",
       "refresh": "刷新",
       "load-error": "加载统计信息失败"
+    },
+    "layout": {
+      "label": "布局",
+      "description": "调整页面布局。设置仅保存在当前浏览器，修改后立即生效。",
+      "sidebar-title": "侧边栏",
+      "sidebar-description": "搜索、日历、捷径和标签都在侧边栏里。",
+      "sidebar-position": "侧边栏位置",
+      "sidebar-position-description": "侧边栏放在页面的左侧还是右侧。",
+      "sidebar-left": "左侧",
+      "sidebar-right": "右侧",
+      "sidebar-width": "侧边栏宽度",
+      "sidebar-width-description": "可在 224 到 400 像素之间调节，默认 256 像素。",
+      "sidebar-gap": "侧边栏间距",
+      "sidebar-gap-description": "侧边栏和主内容之间的空隙，可在 0 到 48 像素之间调节，默认 16 像素。",
+      "sidebar-outer-margin": "侧边栏外边距",
+      "sidebar-outer-margin-description": "侧边栏与窗口边缘之间的空隙，仅在侧边栏位于右侧时生效，可在 0 到 48 像素之间调节，默认 16 像素。",
+      "editor-title": "编辑器与内容",
+      "editor-description": "编辑器和备忘录列表的宽度可以分开调。",
+      "editor-position": "编辑器位置",
+      "editor-position-description": "编辑器显示在备忘录列表的上方还是下方。",
+      "editor-top": "列表上方",
+      "editor-bottom": "列表下方",
+      "editor-width": "编辑器宽度",
+      "editor-width-description": "可在 480 到 1200 像素之间调节，默认 672 像素，编辑器在主内容区居中显示。",
+      "memo-list-width": "笔记列表宽度",
+      "memo-list-width-description": "可在 480 到 1200 像素之间调节，默认 672 像素。",
+      "editor-height": "编辑器高度",
+      "editor-height-description": "输入框最小高度，可在 30 到 480 像素之间调节，默认 30 像素；输入内容变多时输入框仍会自动长高。",
+      "reset": "恢复默认"
     }
   },
   "tag": {

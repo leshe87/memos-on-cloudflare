@@ -1,14 +1,30 @@
-import { BellIcon, EarthIcon, LibraryIcon, PaperclipIcon, UserCircleIcon } from "lucide-react";
+import {
+  ArchiveIcon,
+  BellIcon,
+  CheckIcon,
+  EarthIcon,
+  GlobeIcon,
+  LibraryIcon,
+  LogOutIcon,
+  PaletteIcon,
+  PaperclipIcon,
+  SettingsIcon,
+  SquareUserIcon,
+  UserCircleIcon,
+} from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import useCurrentUser from "@/hooks/useCurrentUser";
 import { useNotifications } from "@/hooks/useUserQueries";
+import { locales } from "@/i18n";
 import { cn } from "@/lib/utils";
 import { Routes } from "@/router";
 import { UserNotification_Status } from "@/types/proto/api/v1/user_service_pb";
-import { useTranslate } from "@/utils/i18n";
+import { getLocaleDisplayName, useTranslate } from "@/utils/i18n";
+import { THEME_OPTIONS } from "@/utils/theme";
 import MemosLogo from "./MemosLogo";
-import UserMenu from "./UserMenu";
+import UserMenu, { useUserMenuActions } from "./UserMenu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 
 interface NavLinkItem {
   id: string;
@@ -27,6 +43,8 @@ const Navigation = (props: Props) => {
   const t = useTranslate();
   const currentUser = useCurrentUser();
   const { data: notifications = [] } = useNotifications();
+  const { currentLocale, currentTheme, handleLocaleChange, handleThemeChange, handleSignOut, goToProfile, goToArchived, goToSettings } =
+    useUserMenuActions();
 
   const homeNavLink: NavLinkItem = {
     id: "header-memos",
@@ -114,6 +132,130 @@ const Navigation = (props: Props) => {
             </NavLink>
           ))}
         </TooltipProvider>
+        {/* Quick actions (same six entries as the avatar menu), icon-only
+            buttons below the nav links, above the avatar. Only when logged in. */}
+        {currentUser && (
+          <div className="w-full pt-2 mt-2 border-t border-border">
+            <TooltipProvider>
+              <div className="flex flex-col justify-start items-start space-y-2">
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={t("common.profile")}
+                      onClick={goToProfile}
+                      className="px-2 py-2 rounded-2xl border border-transparent flex flex-row items-center text-lg text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:border-sidebar-accent-border opacity-80"
+                    >
+                      <SquareUserIcon className="w-6 h-auto shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">
+                    <p>{t("common.profile")}</p>
+                  </TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={t("common.archived")}
+                      onClick={goToArchived}
+                      className="px-2 py-2 rounded-2xl border border-transparent flex flex-row items-center text-lg text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:border-sidebar-accent-border opacity-80"
+                    >
+                      <ArchiveIcon className="w-6 h-auto shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">
+                    <p>{t("common.archived")}</p>
+                  </TooltipContent>
+                </Tooltip>
+                <DropdownMenu>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={t("common.language")}
+                          className="px-2 py-2 rounded-2xl border border-transparent flex flex-row items-center text-lg text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:border-sidebar-accent-border opacity-80"
+                        >
+                          <GlobeIcon className="w-6 h-auto shrink-0" />
+                        </button>
+                      </DropdownMenuTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">
+                      <p>{t("common.language")}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                  <DropdownMenuContent side="right" align="start" className="max-h-[90vh] overflow-y-auto">
+                    {locales.map((locale) => (
+                      <DropdownMenuItem key={locale} onClick={() => handleLocaleChange(locale)}>
+                        {currentLocale === locale && <CheckIcon className="w-4 h-auto" />}
+                        {currentLocale !== locale && <span className="w-4" />}
+                        {getLocaleDisplayName(locale)}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <DropdownMenu>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={t("setting.preference.theme")}
+                          className="px-2 py-2 rounded-2xl border border-transparent flex flex-row items-center text-lg text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:border-sidebar-accent-border opacity-80"
+                        >
+                          <PaletteIcon className="w-6 h-auto shrink-0" />
+                        </button>
+                      </DropdownMenuTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent side="right">
+                      <p>{t("setting.preference.theme")}</p>
+                    </TooltipContent>
+                  </Tooltip>
+                  <DropdownMenuContent side="right" align="start">
+                    {THEME_OPTIONS.map((option) => (
+                      <DropdownMenuItem key={option.value} onClick={() => handleThemeChange(option.value)}>
+                        {currentTheme === option.value && <CheckIcon className="w-4 h-auto" />}
+                        {currentTheme !== option.value && <span className="w-4" />}
+                        {option.label}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={t("common.settings")}
+                      onClick={goToSettings}
+                      className="px-2 py-2 rounded-2xl border border-transparent flex flex-row items-center text-lg text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:border-sidebar-accent-border opacity-80"
+                    >
+                      <SettingsIcon className="w-6 h-auto shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">
+                    <p>{t("common.settings")}</p>
+                  </TooltipContent>
+                </Tooltip>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label={t("common.sign-out")}
+                      onClick={() => void handleSignOut()}
+                      className="px-2 py-2 rounded-2xl border border-transparent flex flex-row items-center text-lg text-sidebar-foreground transition-colors hover:bg-sidebar-accent hover:text-sidebar-accent-foreground hover:border-sidebar-accent-border opacity-80"
+                    >
+                      <LogOutIcon className="w-6 h-auto shrink-0" />
+                    </button>
+                  </TooltipTrigger>
+                  <TooltipContent side="right">
+                    <p>{t("common.sign-out")}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
+            </TooltipProvider>
+          </div>
+        )}
       </div>
       {currentUser && (
         <div className={cn("w-full flex flex-col justify-end", props.collapsed ? "items-center" : "items-start pl-3")}>

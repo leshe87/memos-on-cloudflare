@@ -5,10 +5,12 @@ import { MentionResolutionProvider } from "@/components/MemoContent/MentionResol
 import { deriveDefaultCreateTimeFromFilters } from "@/components/MemoEditor/utils/deriveDefaultCreateTime";
 import { Button } from "@/components/ui/button";
 import { userServiceClient } from "@/connect";
+import type { EditorPosition } from "@/contexts/LayoutContext";
 import { useMemoFilterContext } from "@/contexts/MemoFilterContext";
 import { DEFAULT_LIST_MEMOS_PAGE_SIZE } from "@/helpers/consts";
 import { useInfiniteMemos } from "@/hooks/useMemoQueries";
 import { userKeys } from "@/hooks/useUserQueries";
+import { cn } from "@/lib/utils";
 import { State } from "@/types/proto/api/v1/common_pb";
 import type { Memo } from "@/types/proto/api/v1/memo_service_pb";
 import { useTranslate } from "@/utils/i18n";
@@ -29,6 +31,12 @@ interface Props {
   enabled?: boolean;
   /** When true, render the inline MemoEditor above the list (e.g. on the Home page). */
   showMemoEditor?: boolean;
+  /** Where to render the inline editor relative to the memo list. Defaults to "top". */
+  editorPosition?: EditorPosition;
+  /** Max width (px) of the inline editor column. Defaults to max-w-2xl. */
+  editorMaxWidth?: number;
+  /** Max width (px) of the memo list column. Defaults to max-w-2xl. */
+  listMaxWidth?: number;
 }
 
 function useAutoFetchWhenNotScrollable({
@@ -149,47 +157,75 @@ const PagedMemoList = (props: Props) => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
+  // Editor and memo list are sized independently, each centered in the main column.
+  const widthProps = (width?: number) =>
+    width === undefined ? { className: "max-w-2xl", style: undefined } : { className: undefined, style: { maxWidth: width } };
+  const editorWidthProps = widthProps(props.editorMaxWidth);
+  const listWidthProps = widthProps(props.listMaxWidth);
+
+  const editorTop =
+    showMemoEditor && props.editorPosition !== "bottom" ? (
+      <div className={cn("w-full mx-auto", editorWidthProps.className)} style={editorWidthProps.style}>
+        <Suspense fallback={null}>
+          <MemoEditor
+            className="mb-2"
+            cacheKey="home-memo-editor"
+            placeholder={t("editor.any-thoughts")}
+            defaultCreateTime={defaultCreateTime}
+          />
+        </Suspense>
+      </div>
+    ) : null;
+
+  const editorBottom =
+    showMemoEditor && props.editorPosition === "bottom" ? (
+      <div className={cn("w-full mx-auto", editorWidthProps.className)} style={editorWidthProps.style}>
+        <Suspense fallback={null}>
+          <MemoEditor
+            className="mt-2"
+            cacheKey="home-memo-editor"
+            placeholder={t("editor.any-thoughts")}
+            defaultCreateTime={defaultCreateTime}
+          />
+        </Suspense>
+      </div>
+    ) : null;
+
   const children = (
     <MentionResolutionProvider contents={sortedMemoList.map((memo) => memo.content)}>
-      <div className="flex flex-col justify-start w-full max-w-2xl mx-auto">
-        {/* Show skeleton loader during initial load */}
-        {isLoading ? (
-          <Skeleton showCreator={props.showCreator} count={4} />
-        ) : (
-          <>
-            {showMemoEditor ? (
-              <Suspense fallback={null}>
-                <MemoEditor
-                  className="mb-2"
-                  cacheKey="home-memo-editor"
-                  placeholder={t("editor.any-thoughts")}
-                  defaultCreateTime={defaultCreateTime}
-                />
-              </Suspense>
-            ) : null}
-            <MemoFilters />
-            {sortedMemoList.map((memo) => props.renderer(memo))}
+      <div className="flex flex-col justify-start w-full">
+        {editorTop}
+        <div className={cn("w-full mx-auto", listWidthProps.className)} style={listWidthProps.style}>
+          {/* Show skeleton loader during initial load */}
+          {isLoading ? (
+            <Skeleton showCreator={props.showCreator} count={4} />
+          ) : (
+            <>
+              <MemoFilters />
+              {sortedMemoList.map((memo) => props.renderer(memo))}
 
-            {/* Loading indicator for pagination */}
-            {isFetchingNextPage && <Skeleton showCreator={props.showCreator} count={2} />}
+              {/* Loading indicator for pagination */}
+              {isFetchingNextPage && <Skeleton showCreator={props.showCreator} count={2} />}
 
-            {/* Empty state or back-to-top button */}
-            {!isFetchingNextPage && (
-              <>
-                {!hasNextPage && sortedMemoList.length === 0 ? (
-                  <div className="w-full mt-12 mb-8 flex flex-col justify-center items-center italic">
-                    <Empty />
-                    <p className="mt-2 text-muted-foreground">{t("message.no-data")}</p>
-                  </div>
-                ) : (
-                  <div className="w-full opacity-70 flex flex-row justify-center items-center my-4">
-                    <BackToTop />
-                  </div>
-                )}
-              </>
-            )}
-          </>
-        )}
+              {/* Empty state or back-to-top button */}
+              {!isFetchingNextPage && (
+                <>
+                  {!hasNextPage && sortedMemoList.length === 0 ? (
+                    <div className="w-full mt-12 mb-8 flex flex-col justify-center items-center italic">
+                      <Empty />
+                      <p className="mt-2 text-muted-foreground">{t("message.no-data")}</p>
+                    </div>
+                  ) : (
+                    <div className="w-full opacity-70 flex flex-row justify-center items-center my-4">
+                      <BackToTop />
+                    </div>
+                  )}
+                </>
+              )}
+            </>
+          )}
+        </div>
+        {editorBottom}
       </div>
     </MentionResolutionProvider>
   );
